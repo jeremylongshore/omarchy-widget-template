@@ -29,3 +29,19 @@ journeys.step_coverage_min: 100
 An instantiated plugin must replace template placeholders in the RTM and extend
 the Buzz render with deterministic populated data. A green generic load does
 not prove the plugin's integration or primary action.
+
+## Prepared dependency admission
+
+`dependency-security` adds hosted PR/main-push/tag/manual/weekly scanning through
+exact audit-harness2.0.0 and its shipped checksum-verified OSV installer.
+It preserves the default classifier and released default HIGH severity policy,
+with explicit evidence even for NOT_APPLICABLE. No existing threshold changes.
+The current frontend profile adds no required security adapter beyond OSV;
+recommended gitleaks remains advisory, not silently described as measured.
+A generated project that adds service/API classifications must install their
+required scanners rather than disabling those gates.
+
+`tests/dependency-security.test.js` covers real CLI dependency/no-dependency,
+missing/crashed/malformed scanner and empty-evidence refusal using offline
+transport fixtures. Live OSV qualification is separate. Tag scanning does not
+create a publisher or retroactively protect an external release workflow.

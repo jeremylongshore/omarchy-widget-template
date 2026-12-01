@@ -108,3 +108,26 @@ help. Consistent contributors can earn maintainer responsibility.
 ## License
 
 MIT.
+
+## Dependency security preparation
+
+The prepared dependency-security workflow consumes exactly audit-harness2.0.0
+and its checksum-pinned OSV2.5.1 installer. It runs on PRs, main-branch and tag pushes, manual dispatch and a weekly schedule on GitHub-hosted runners. Tag
+execution is a security preflight; this template does not publish releases or
+make an external publisher wait for this job automatically.
+
+`scripts/check-dependencies.sh . OUTPUT_JSON` delegates scanner decisions to
+the released `scan --fail-closed` contract and requires an OSV evidence row.
+It uses the release's default HIGH production/unknown-exposure threshold;
+the template adds no severity override or scanner-profile suppression.
+Superseded PR validation is canceled; main, tag, scheduled and manual runs remain
+independent. Missing/crashed scanners and invalid output fail. Repositories with no
+dependency inputs receive an explicit NOT_APPLICABLE row. Empty or disabled
+scans cannot look successful. Evidence is retained for14days even on failure
+when the scan produced a file; installer failures remain failed jobs.
+
+Offline tests use the real released CLI with synthetic scanner responses;
+they prove failure/evidence handling, not live vulnerability database coverage.
+Existing coverage, race, mutation and Omarchy content gates remain unchanged.
+The private npm dependency upgrade and workflow are local preparation pending
+the wcze.7 version-supersession decision; no estate rollout is implied.

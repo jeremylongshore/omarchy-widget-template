@@ -1,0 +1,44 @@
+name: dependency-security
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["**"] # Tag security preflight, not a publishing workflow.
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+# Only superseded PR validation is disposable. Keep every other run independent.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  dependency-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install release-pinned checksum-verified OSV scanner
+        env:
+          OSV_BIN: ${{ runner.temp }}/dependency-osv-bin
+        run: |
+          bash node_modules/@intentsolutions/audit-harness/scripts/install-osv-scanner.sh "$OSV_BIN"
+          echo "$OSV_BIN" >> "$GITHUB_PATH"
+      - name: Require dependency measurement and retain gate evidence
+        env:
+          EVIDENCE: ${{ runner.temp }}/dependency-security/gate-results.json
+        run: scripts/check-dependencies.sh . "$EVIDENCE"
+      - name: Retain dependency gate evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dependency-security-${{ github.sha }}
+          path: ${{ runner.temp }}/dependency-security/
+          if-no-files-found: warn
+          retention-days: 14
